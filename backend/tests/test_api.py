@@ -117,6 +117,51 @@ def test_offer_endpoint_returns_only_verified_merchants_and_total_price(tmp_path
     assert body["items"][0]["total_price"] == 1010.0
 
 
+def test_recommendations_rank_only_eligible_verified_offers(tmp_path, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "DB_PATH", tmp_path / "recommendations.sqlite3")
+    main.initialize_database()
+    with main.db_connection() as connection:
+        connection.execute(
+            "INSERT INTO variants (id, product_id, storage_gb, condition) VALUES (?, ?, ?, ?)",
+            ("variant-recommend", "apple-iphone-17-pro", 256, "NEW"),
+        )
+        connection.execute(
+            "INSERT INTO merchants (id, legal_name, website_domain, verification_status) VALUES (?, ?, ?, ?)",
+            ("merchant-recommend", "Negozio verificato", "verified.example", "VERIFIED"),
+        )
+        connection.execute(
+            """INSERT INTO offers
+            (id, variant_id, merchant_id, item_price, shipping_price, mandatory_fees,
+             currency, availability, offer_url, source_type, observed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ("offer-recommend", "variant-recommend", "merchant-recommend", 999.0, 9.0, 2.0,
+             "EUR", "IN_STOCK", "https://example.com/product", "AWIN_CSV",
+             datetime.now(timezone.utc).isoformat()),
+        )
+    payload = {
+        "profile": {
+            "budget": "Nessun limite",
+            "usage": "Social e messaggistica",
+            "priority": "Equilibrio generale",
+            "condition": "Nuovo",
+            "brand": "Apple",
+            "camera_priority": "Media"
+        },
+        "product_ids": ["apple-iphone-17-pro"]
+    }
+    with TestClient(main.app) as client:
+        response = client.post("/api/v1/recommendations", json=payload)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "offers_found"
+    assert body["recommendations"][0]["total_price"] == 1010.0
+    assert body["recommendations"][0]["trueprice_score"] is None
+    assert body["ranking_basis"] == "total_price_only_preliminary"
+    assert body["live_offer_sources"] is False
+
+
 def test_merchant_review_requires_admin_key(tmp_path, monkeypatch):
     from app import main
 
