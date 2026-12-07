@@ -58,6 +58,7 @@ def db_connection():
 
 def initialize_database() -> None:
     with db_connection() as connection:
+        connection.execute("PRAGMA foreign_keys = ON")
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS products (
@@ -66,6 +67,72 @@ def initialize_database() -> None:
                 model_name TEXT NOT NULL,
                 category TEXT NOT NULL DEFAULT 'smartphone',
                 active INTEGER NOT NULL DEFAULT 1
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS variants (
+                id TEXT PRIMARY KEY,
+                product_id TEXT NOT NULL REFERENCES products(id),
+                storage_gb INTEGER,
+                color TEXT,
+                condition TEXT NOT NULL CHECK(condition IN ('NEW','REFURBISHED','USED')),
+                grade TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS merchants (
+                id TEXT PRIMARY KEY,
+                legal_name TEXT NOT NULL,
+                vat_number TEXT,
+                website_domain TEXT NOT NULL,
+                verification_status TEXT NOT NULL DEFAULT 'PENDING'
+                    CHECK(verification_status IN ('PENDING','VERIFIED','REJECTED','SUSPENDED')),
+                verification_evidence TEXT NOT NULL DEFAULT '[]',
+                verified_at TEXT,
+                reviewed_at TEXT,
+                return_policy_url TEXT,
+                warranty_policy_url TEXT,
+                support_contact TEXT
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS offers (
+                id TEXT PRIMARY KEY,
+                variant_id TEXT NOT NULL REFERENCES variants(id),
+                merchant_id TEXT NOT NULL REFERENCES merchants(id),
+                item_price REAL NOT NULL CHECK(item_price >= 0),
+                shipping_price REAL,
+                mandatory_fees REAL,
+                currency TEXT NOT NULL DEFAULT 'EUR',
+                availability TEXT NOT NULL DEFAULT 'UNKNOWN',
+                offer_url TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                expires_at TEXT,
+                warranty_months INTEGER,
+                return_window_days INTEGER,
+                active INTEGER NOT NULL DEFAULT 1
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS evidence (
+                id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL,
+                entity_id TEXT NOT NULL,
+                field_name TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                observed_at TEXT NOT NULL,
+                verification_status TEXT NOT NULL,
+                notes TEXT
             )
             """
         )
@@ -118,6 +185,21 @@ def list_products(
     return {"items": [dict(row) for row in rows], "count": len(rows)}
 
 
+@app.get("/api/v1/products/{product_id}/variants")
+def list_variants(product_id: str):
+    with db_connection() as connection:
+        product = connection.execute(
+            "SELECT id FROM products WHERE id = ? AND active = 1", (product_id,)
+        ).fetchone()
+        if product is None:
+            raise HTTPException(status_code=404, detail="Prodotto non trovato")
+        rows = connection.execute(
+            "SELECT id, product_id, storage_gb, color, condition, grade FROM variants WHERE product_id = ? ORDER BY condition, storage_gb",
+            (product_id,),
+        ).fetchall()
+    return {"items": [dict(row) for row in rows], "count": len(rows)}
+
+
 @app.get("/api/v1/products/{product_id}")
 def get_product(product_id: str):
     with db_connection() as connection:
@@ -127,6 +209,50 @@ def get_product(product_id: str):
         ).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Prodotto non trovato")
+    return dict(row)
+
+
+@app.get("/api/v1/offers")
+def list_offers(variant_id: str = Query(min_length=1, max_length=100)):
+    # Only offers from currently verified merchants are ever returned.
+    with db_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT o.id, o.variant_id, o.merchant_id, m.legal_name AS merchant_name,
+                   m.website_domain, o.item_price, o.shipping_price, o.mandatory_fees,
+                   o.currency, o.availability, o.offer_url, o.observed_at, o.expires_at,
+                   o.warranty_months, o.return_window_days
+            FROM offers o
+            JOIN merchants m ON m.id = o.merchant_id
+            WHERE o.variant_id = ?
+              AND o.active = 1
+              AND m.verification_status = 'VERIFIED'
+              AND o.shipping_price IS NOT NULL
+              AND o.mandatory_fees IS NOT NULL
+              AND (o.expires_at IS NULL OR o.expires_at > CURRENT_TIMESTAMP)
+            ORDER BY (o.item_price + o.shipping_price + o.mandatory_fees) ASC
+            """,
+            (variant_id,),
+        ).fetchall()
+    items = []
+    for row in rows:
+        item = dict(row)
+        item["total_price"] = round(
+            item.pop("item_price") + item.pop("shipping_price") + item.pop("mandatory_fees"), 2
+        )
+        items.append(item)
+    return {"items": items, "count": len(items), "policy": "verified_merchants_only"}
+
+
+@app.get("/api/v1/merchants/{merchant_id}/verification")
+def merchant_verification(merchant_id: str):
+    with db_connection() as connection:
+        row = connection.execute(
+            "SELECT id, legal_name, website_domain, verification_status, verified_at, reviewed_at FROM merchants WHERE id = ?",
+            (merchant_id,),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Negozio non trovato")
     return dict(row)
 
 
