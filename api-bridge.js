@@ -100,9 +100,38 @@
       body: JSON.stringify({ profile: profile, product_ids: [] })
     }).then(function (result) {
       var panel = document.getElementById("tabPanel");
-      if (panel) panel.textContent = result.status === "insufficient_data"
-        ? "Profilo ricevuto dal backend. Offerte non disponibili: mancano fonti commerciali autorizzate e negozi verificati."
-        : "Profilo elaborato dal backend TRUEPRICE.";
+      if (panel) {
+        panel.replaceChildren();
+        var heading = document.createElement("b");
+        heading.textContent = result.status === "offers_found" ? "Offerte ammissibili trovate" : "Nessuna offerta ammissibile";
+        panel.append(heading);
+        var note = document.createElement("p");
+        note.className = "sub";
+        note.textContent = result.message || "Risultato ricevuto dal backend.";
+        panel.append(note);
+        (result.recommendations || []).forEach(function (item) {
+          var row = document.createElement("div");
+          row.className = "metric";
+          var details = document.createElement("span");
+          details.textContent = item.model_name + " · " + item.storage_gb + " GB · " + item.merchant_name;
+          var price = document.createElement("b");
+          price.textContent = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(item.total_price);
+          row.append(details, price);
+          panel.append(row);
+          var link = document.createElement("a");
+          link.href = item.offer_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Apri offerta del venditore";
+          panel.append(link);
+        });
+        if (result.recommendations && result.recommendations.length) {
+          var disclaimer = document.createElement("p");
+          disclaimer.className = "disclaimer";
+          disclaimer.textContent = "Ordine preliminare per prezzo totale. TRUEPRICE SCORE non ancora calcolato.";
+          panel.append(disclaimer);
+        }
+      }
       status.textContent = "API collegata · profilo SMART BUY inviato.";
     }).catch(showError);
   });
