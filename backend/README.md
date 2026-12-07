@@ -25,6 +25,7 @@ Documentazione interattiva: http://127.0.0.1:8000/docs
 - `GET /api/v1/products/{product_id}/variants`
 - `GET /api/v1/offers?variant_id=...` (restituisce solo offerte di negozi `VERIFIED`, con costi noti e osservate nelle ultime 24 ore)
 - `GET /api/v1/merchants/{merchant_id}/verification`
+- `GET /api/v1/admin/merchants?status=PENDING` (coda revisione protetta)
 - `POST /api/v1/admin/merchants/{merchant_id}/review` (richiede `X-Admin-Key` e revisione manuale)
 - `POST /api/v1/recommendations` (shortlist preliminare per prezzo totale quando esistono offerte ammissibili; nessun TRUEPRICE SCORE non validato)
 
