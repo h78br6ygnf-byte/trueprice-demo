@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -66,7 +68,7 @@ def test_offer_endpoint_returns_only_verified_merchants_and_total_price(tmp_path
                  offer_url, source_type, observed_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (offer_id, "variant-test", merchant_id, 999.0, 9.0, 2.0,
-                 "https://example.com/product", "test_fixture", "2026-12-08T12:00:00Z"),
+                 "https://example.com/product", "test_fixture", datetime.now(timezone.utc).isoformat()),
             )
     with main.db_connection() as connection:
         connection.execute(
@@ -76,6 +78,23 @@ def test_offer_endpoint_returns_only_verified_merchants_and_total_price(tmp_path
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             ("offer-stale", "variant-test", "merchant-ok", 899.0, 0.0, 0.0,
              "https://example.com/old", "test_fixture", "2020-01-01T00:00:00Z"),
+        )
+        connection.execute(
+            """INSERT INTO offers
+            (id, variant_id, merchant_id, item_price, shipping_price, mandatory_fees,
+             offer_url, source_type, observed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ("offer-missing-shipping", "variant-test", "merchant-ok", 799.0, None, 0.0,
+             "https://example.com/incomplete", "test_fixture", datetime.now(timezone.utc).isoformat()),
+        )
+        connection.execute(
+            """INSERT INTO offers
+            (id, variant_id, merchant_id, item_price, shipping_price, mandatory_fees,
+             offer_url, source_type, observed_at, expires_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            ("offer-expired", "variant-test", "merchant-ok", 699.0, 0.0, 0.0,
+             "https://example.com/expired", "test_fixture", datetime.now(timezone.utc).isoformat(),
+             "2020-01-01T00:00:00Z"),
         )
     with TestClient(main.app) as client:
         response = client.get("/api/v1/offers", params={"variant_id": "variant-test"})
