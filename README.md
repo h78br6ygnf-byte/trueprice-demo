@@ -21,4 +21,10 @@ La demo non è ancora collegata a feed commerciali, API di prezzo, disponibilit�
 4. Calcolare separatamente SMART SCORE del prodotto, TRUEPRICE SCORE dell'offerta e livello di confidenza.
 5. Aggiungere backend, database e pannello di controllo.
 
+## Backend iniziale
+
+È presente uno starter API FastAPI in `backend/`, con catalogo SQLite iniziale, endpoint health/catalogo/raccomandazioni e test smoke. Le raccomandazioni restituiscono intenzionalmente `insufficient_data` finché non vengono collegate fonti autorizzate e negozi verificati. Istruzioni di avvio in `backend/README.md`.
+
+La demo frontend su GitHub Pages resta statica: il backend non è ancora pubblicato né collegato all'interfaccia.
+
 Demo statica ospitata con GitHub Pages.
