@@ -6,6 +6,9 @@ Prototipo web statico per il percorso SMART BUY e il catalogo iniziale smartphon
 - Percorso SMART BUY in sei passaggi con profilo preferenze.
 - Catalogo iniziale Apple con ricerca per nome modello.
 - Scheda dimostrativa del prodotto con stato esplicito dei dati mancanti.
+- Schede interattive Offerta / Punteggio / Profilo.
+- Interfaccia aggiornata in palette grafite e giallo, senza superfici bianche nell'interfaccia principale.
+- Specifica prodotto e tecnica in `docs/IMPLEMENTATION_SPEC.md`.
 - Nessun prezzo, venditore verificato o punteggio TRUEPRICE viene simulato come dato reale.
 
 ## Limiti attuali
