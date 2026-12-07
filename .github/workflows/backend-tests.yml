@@ -1,4 +1,4 @@
-name: TRUEPRICE backend validation — final
+name: TRUEPRICE backend validation — release check
 
 on:
   workflow_dispatch:
