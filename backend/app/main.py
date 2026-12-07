@@ -343,6 +343,18 @@ def review_merchant(
                 "UPDATE merchants SET verified_at = CURRENT_TIMESTAMP WHERE id = ?",
                 (merchant_id,),
             )
+        connection.execute(
+            """INSERT INTO evidence
+            (id, entity_type, entity_id, field_name, source_url, observed_at, verification_status, notes)
+            VALUES (?, 'merchant', ?, 'manual_review', ?, CURRENT_TIMESTAMP, ?, ?)""",
+            (
+                "review-" + merchant_id + "-" + str(int(__import__("time").time())),
+                merchant_id,
+                review.evidence_urls[0],
+                review.decision,
+                "Revisore: " + review.reviewer + "; conferma controlli manuali: " + str(review.manual_checks_confirmed),
+            ),
+        )
     return {"merchant_id": merchant_id, "verification_status": review.decision, "reviewer": review.reviewer}
 
 
