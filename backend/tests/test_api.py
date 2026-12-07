@@ -18,6 +18,18 @@ def test_catalog_is_seeded():
     assert "iPhone 17 Pro" in names
     assert "iPhone 16e" in names
 
+def test_catalog_pagination_reports_total_and_pages():
+    with TestClient(app) as client:
+        response = client.get("/api/v1/products", params={"page": 2, "page_size": 3})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 8
+    assert body["page"] == 2
+    assert body["page_size"] == 3
+    assert body["pages"] == 3
+    assert len(body["items"]) == 3
+
+
 def test_unknown_product_returns_404():
     with TestClient(app) as client:
         response = client.get("/api/v1/products/not-a-real-model")
