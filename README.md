@@ -23,7 +23,9 @@ La demo non è ancora collegata a feed commerciali, API di prezzo, disponibilit�
 
 ## Backend iniziale
 
-È presente uno starter API FastAPI in `backend/`, con catalogo SQLite iniziale, endpoint health/catalogo/raccomandazioni e test smoke. Le raccomandazioni restituiscono intenzionalmente `insufficient_data` finché non vengono collegate fonti autorizzate e negozi verificati. Istruzioni di avvio in `backend/README.md`.
+È presente uno starter API FastAPI in `backend/`, con catalogo SQLite iniziale, catalogo paginato, filtri per offerte ammissibili e test automatici. Le raccomandazioni restituiscono intenzionalmente `insufficient_data` finché non vengono collegate fonti autorizzate e negozi verificati.
+
+Per avviare l'API in locale con Docker Compose: `docker compose up --build`. Documentazione e avvio manuale in `backend/README.md`.
 
 La demo frontend su GitHub Pages resta statica: il backend non è ancora pubblicato né collegato all'interfaccia.
 
