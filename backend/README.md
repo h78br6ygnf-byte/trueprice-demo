@@ -25,6 +25,7 @@ Documentazione interattiva: http://127.0.0.1:8000/docs
 - `GET /api/v1/products/{product_id}/variants`
 - `GET /api/v1/offers?variant_id=...` (restituisce solo offerte di negozi `VERIFIED`, con costi noti e osservate nelle ultime 24 ore)
 - `GET /api/v1/merchants/{merchant_id}/verification`
+- `POST /api/v1/admin/merchants/{merchant_id}/review` (richiede `X-Admin-Key` e revisione manuale)
 - `POST /api/v1/recommendations` (risposta `insufficient_data` finché non esistono fonti collegate)
 
 Il database SQLite viene creato automaticamente al primo avvio. Il catalogo iniziale contiene gli otto modelli Apple della demo.
@@ -47,7 +48,7 @@ Il connettore iniziale importa un CSV scaricato dall'account Awin del publisher.
 python scripts/import_awin_feed.py /percorso/privato/feed.csv
 ```
 
-Il connettore riconosce i modelli Apple presenti nel catalogo iniziale e crea le varianti quando riesce a ricavare memoria e condizione. Le righe non riconoscibili vengono saltate. Se spedizione o costi obbligatori non sono presenti, restano nulli e l'offerta non viene pubblicata. Ogni nuovo inserzionista viene registrato come `PENDING`: l'importazione non verifica mai automaticamente un negozio.
+Il connettore riconosce i modelli Apple presenti nel catalogo iniziale e crea le varianti quando riesce a ricavare memoria e condizione. Richiede prezzo in EUR, condizione esplicita, link HTTPS e identificazione del venditore; righe non riconoscibili o in altra valuta vengono saltate. Se spedizione, costi obbligatori o disponibilità non sono noti, i campi restano incompleti e l'offerta non viene pubblicata. Ogni nuovo inserzionista viene registrato come `PENDING`: l'importazione non verifica mai automaticamente un negozio.
 
 ## Revisione manuale dei negozi
 
