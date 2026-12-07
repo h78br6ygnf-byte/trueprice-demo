@@ -1,6 +1,6 @@
 # TRUEPRICE API — starter
 
-API FastAPI iniziale per il catalogo smartphone e il profilo SMART BUY.
+API FastAPI iniziale per il catalogo smartphone e il profilo SMART BUY. La suite viene verificata in CI su ogni modifica backend.
 
 ## Avvio locale
 
