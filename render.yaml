@@ -3,7 +3,7 @@ services:
     name: trueprice-api
     runtime: docker
     region: frankfurt
-    plan: starter
+    plan: 0.5c-512mb
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
