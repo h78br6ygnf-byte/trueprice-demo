@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "api-bridge.js"
+      - "api-config.js"
+      - "admin.html"
+      - "admin.js"
+      - "render.yaml"
       - ".github/workflows/backend-tests.yml"
   pull_request:
     paths:
@@ -27,6 +32,6 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: python -m compileall -q app scripts
-      - run: node --check ../api-bridge.js && node --check ../api-config.js
+      - run: node --check ../api-bridge.js && node --check ../api-config.js && node --check ../admin.js
       - run: docker build -t trueprice-api-check -f Dockerfile .
       - run: pytest -q
