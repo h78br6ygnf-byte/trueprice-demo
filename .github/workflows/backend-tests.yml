@@ -1,6 +1,7 @@
-name: Backend checks
+name: TRUEPRICE backend validation
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
