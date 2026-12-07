@@ -119,11 +119,11 @@ Verdetti previsti: OCCASIONE, COMPRA ORA, ASPETTA, NON CONVIENE. Se le evidenze 
 - Osservabilità: log, metriche, alert su feed non aggiornati e variazioni anomale.
 - Sicurezza: segreti solo lato server, rate limiting, validazione input, audit trail e backup.
 
-Il prototipo attuale è una pagina statica GitHub Pages: non include API, database, autenticazione, worker o pannello admin.
+Il repository contiene una pagina statica GitHub Pages e uno starter backend FastAPI con database SQLite locale. Il backend non è pubblicato né collegato al frontend; non sono presenti autenticazione, worker di acquisizione o pannello admin.
 
 ## 7. Contratti API proposti
 
-- GET /api/v1/products?query=&brand=&page=
+- GET /api/v1/products?query=&brand=&page=&page_size= (implementato nello starter con paginazione limitata)
 - GET /api/v1/products/{product_id}
 - GET /api/v1/products/{product_id}/variants
 - POST /api/v1/smart-buy/profile
@@ -132,7 +132,7 @@ Il prototipo attuale è una pagina statica GitHub Pages: non include API, databa
 - GET /api/v1/merchants/{merchant_id}/verification
 - POST /api/v1/admin/merchants/{merchant_id}/review (solo admin autenticato)
 
-Le risposte delle offerte devono includere sempre observed_at, total_price, availability, merchant verification status, evidence/confidence e offer_url. Nessuna API deve esporre un'offerta PENDING, REJECTED o SUSPENDED.
+Lo starter espone catalogo paginato, dettaglio prodotto, varianti, offerte ammissibili e stato di verifica negozio. Le risposte delle offerte includono observed_at, total_price, availability e offer_url; evidenze strutturate e confidence score restano da implementare. Le risposte delle offerte non espongono merchant PENDING, REJECTED o SUSPENDED. Nessuna API deve esporre un'offerta PENDING, REJECTED o SUSPENDED.
 
 ## 8. Fonti e integrazioni
 
