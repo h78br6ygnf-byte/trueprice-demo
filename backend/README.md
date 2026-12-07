@@ -20,7 +20,7 @@ Documentazione interattiva: http://127.0.0.1:8000/docs
 ## Endpoint
 
 - `GET /api/v1/health`
-- `GET /api/v1/products?query=17&brand=Apple`
+- `GET /api/v1/products?query=17&brand=Apple&page=1&page_size=20` (paginazione: massimo 100 risultati per pagina)
 - `GET /api/v1/products/{product_id}`
 - `GET /api/v1/products/{product_id}/variants`
 - `GET /api/v1/offers?variant_id=...` (restituisce solo offerte di negozi `VERIFIED`, con costi noti e osservate nelle ultime 24 ore)
