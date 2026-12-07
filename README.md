@@ -11,6 +11,23 @@ Prototipo web statico per il percorso SMART BUY e il catalogo iniziale smartphon
 - Specifica prodotto e tecnica in `docs/IMPLEMENTATION_SPEC.md`.
 - Nessun prezzo, venditore verificato o punteggio TRUEPRICE viene simulato come dato reale.
 
+
+## Pubblicazione backend su Render
+
+È presente `render.yaml` per creare il servizio Docker a Francoforte, con health check, variabile DB, origine CORS GitHub Pages e chiave amministrativa generata dal provider. Il blueprint prevede un disco persistente da 1 GB: Render richiede un piano a pagamento per i dischi persistenti.
+
+1. Apri Render e accedi al tuo account.
+2. Scegli **New → Blueprint** e collega il repository `h78br6ygnf-byte/trueprice-demo`.
+3. Conferma la configurazione letta da `render.yaml` e avvia il deploy.
+4. Attendi che il servizio risulti **Live** e che `/api/v1/health` risponda.
+5. Copia il dominio HTTPS assegnato da Render.
+6. In GitHub apri `api-config.js`, imposta `window.TRUEPRICE_API_BASE` al dominio HTTPS appena assegnato e salva la modifica.
+7. Apri la demo GitHub Pages e verifica lo stato API.
+
+La chiave amministrativa viene generata come variabile segreta da Render. Recuperala dal pannello Environment solo quando devi usare gli endpoint amministrativi; non inserirla nel frontend pubblico o nel repository.
+
+Il backend usa SQLite su disco persistente e va mantenuto su una sola istanza. Per un lancio multiutente/alta disponibilità va migrato a PostgreSQL prima di aumentare le istanze.
+
 ## Limiti attuali
 La demo non è ancora collegata a feed commerciali, API di prezzo, disponibilità, recensioni o sistemi di verifica dei negozi. Per questo motivo non mostra offerte acquistabili e non calcola un punteggio di offerta.
 
