@@ -7,6 +7,7 @@ services:
     environment:
       TRUEPRICE_DB: /data/trueprice.sqlite3
       TRUEPRICE_ALLOWED_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      TRUEPRICE_ADMIN_API_KEY: ${TRUEPRICE_ADMIN_API_KEY:-}
     volumes:
       - trueprice_data:/data
     restart: unless-stopped
