@@ -168,6 +168,7 @@ class RecommendationRequest(BaseModel):
 class MerchantReviewRequest(BaseModel):
     decision: Literal["VERIFIED", "REJECTED", "SUSPENDED"]
     reviewer: str = Field(min_length=3, max_length=120)
+    legal_name: str = Field(min_length=2, max_length=200)
     vat_number: str | None = Field(default=None, max_length=40)
     evidence_urls: list[str] = Field(default_factory=list, min_length=1, max_length=12)
     return_policy_url: str | None = None
@@ -305,6 +306,7 @@ def review_merchant(
 
     if review.decision == "VERIFIED":
         required = [
+            review.legal_name,
             review.vat_number,
             review.return_policy_url,
             review.warranty_policy_url,
@@ -326,12 +328,13 @@ def review_merchant(
         if merchant is None:
             raise HTTPException(status_code=404, detail="Negozio non trovato")
         connection.execute(
-            """UPDATE merchants SET verification_status = ?, vat_number = ?,
+            """UPDATE merchants SET verification_status = ?, legal_name = ?, vat_number = ?,
             verification_evidence = ?, verified_at = ?, reviewed_at = CURRENT_TIMESTAMP,
             return_policy_url = ?, warranty_policy_url = ?, support_contact = ?
             WHERE id = ?""",
             (
                 review.decision,
+                review.legal_name,
                 review.vat_number,
                 json.dumps(review.evidence_urls),
                 None,
