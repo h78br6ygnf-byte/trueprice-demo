@@ -12,6 +12,10 @@ Prototipo web statico per il percorso SMART BUY e il catalogo iniziale smartphon
 - Nessun prezzo, venditore verificato o punteggio TRUEPRICE viene simulato come dato reale.
 
 
+## Console amministrativa
+
+Dopo il deploy del backend, apri [admin.html](https://h78br6ygnf-byte.github.io/trueprice-demo/admin.html) per consultare la coda negozi e registrare revisioni. L'URL API e la chiave amministrativa vanno inseriti manualmente; la pagina non salva la chiave. Non verificare un venditore senza aver controllato realmente identità, partita IVA, resi, garanzia e assistenza.
+
 ## Pubblicazione backend su Render
 
 È presente `render.yaml` per creare il servizio Docker a Francoforte, con health check, variabile DB, origine CORS GitHub Pages e chiave amministrativa generata dal provider. Il blueprint prevede un disco persistente da 1 GB: Render richiede un piano a pagamento per i dischi persistenti.
