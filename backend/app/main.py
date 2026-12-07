@@ -292,6 +292,28 @@ def merchant_verification(merchant_id: str):
     return dict(row)
 
 
+@app.get("/api/v1/admin/merchants")
+def list_admin_merchants(
+    status: Literal["PENDING", "VERIFIED", "REJECTED", "SUSPENDED"] = "PENDING",
+    limit: int = Query(default=50, ge=1, le=100),
+    x_admin_key: str | None = Header(default=None, alias="X-Admin-Key"),
+):
+    configured_key = os.getenv("TRUEPRICE_ADMIN_API_KEY")
+    if not configured_key:
+        raise HTTPException(status_code=503, detail="Revisione amministrativa non configurata")
+    if not x_admin_key or not hmac.compare_digest(x_admin_key, configured_key):
+        raise HTTPException(status_code=401, detail="Credenziali amministrative non valide")
+    with db_connection() as connection:
+        rows = connection.execute(
+            """SELECT id, legal_name, vat_number, website_domain, verification_status,
+                      verified_at, reviewed_at
+               FROM merchants WHERE verification_status = ?
+               ORDER BY legal_name LIMIT ?""",
+            (status, limit),
+        ).fetchall()
+    return {"items": [dict(row) for row in rows], "count": len(rows), "status": status}
+
+
 @app.post("/api/v1/admin/merchants/{merchant_id}/review")
 def review_merchant(
     merchant_id: str,
