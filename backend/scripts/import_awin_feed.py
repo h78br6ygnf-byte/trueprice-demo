@@ -50,10 +50,13 @@ def money(raw: str) -> float | None:
     value = re.sub(r"[^0-9,.-]", "", raw.strip().replace(" ", ""))
     if not value:
         return None
-    if "," in value and "." not in value:
+    if "," in value and "." in value:
+        if value.rfind(",") > value.rfind("."):
+            value = value.replace(".", "").replace(",", ".")
+        else:
+            value = value.replace(",", "")
+    elif "," in value:
         value = value.replace(",", ".")
-    elif "," in value and "." in value:
-        value = value.replace(",", "")
     try:
         result = Decimal(value)
         if result < 0:
@@ -82,13 +85,16 @@ def product_for(name: str) -> tuple[str, str] | None:
 
 def condition_for(raw: str) -> str | None:
     value = raw.lower()
-    if any(token in value for token in ("refurb", "ricond", "renewed", "recondition")):
+    is_refurbished = any(token in value for token in ("refurb", "ricond", "renewed", "recondition"))
+    is_used = any(token in value for token in ("used", "usato", "second hand", "pre-owned"))
+    is_new = any(token in value for token in ("new", "nuovo", "brand new"))
+    if sum((is_refurbished, is_used, is_new)) != 1:
+        return None
+    if is_refurbished:
         return "REFURBISHED"
-    if any(token in value for token in ("used", "usato", "second hand", "pre-owned")):
+    if is_used:
         return "USED"
-    if any(token in value for token in ("new", "nuovo", "brand new")):
-        return "NEW"
-    return None
+    return "NEW"
 
 def domain_for(row: dict[str, str], link: str) -> str:
     domain = field(row, "domain")
