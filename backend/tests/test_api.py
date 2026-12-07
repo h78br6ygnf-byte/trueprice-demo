@@ -176,6 +176,7 @@ def test_merchant_review_requires_admin_key(tmp_path, monkeypatch):
     payload = {
         "decision": "VERIFIED",
         "reviewer": "admin test",
+        "legal_name": "Societa Test SRL",
         "vat_number": "IT12345678901",
         "evidence_urls": ["https://shop.example/legal"],
         "return_policy_url": "https://shop.example/returns",
@@ -213,6 +214,7 @@ def test_merchant_cannot_be_verified_without_manual_checks(tmp_path, monkeypatch
     payload = {
         "decision": "VERIFIED",
         "reviewer": "admin test",
+        "legal_name": "Societa Test SRL",
         "evidence_urls": ["https://shop.example/legal"],
         "manual_checks_confirmed": False,
     }
