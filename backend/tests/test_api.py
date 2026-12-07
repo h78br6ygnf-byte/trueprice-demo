@@ -117,6 +117,69 @@ def test_offer_endpoint_returns_only_verified_merchants_and_total_price(tmp_path
     assert body["items"][0]["total_price"] == 1010.0
 
 
+def test_merchant_review_requires_admin_key(tmp_path, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "DB_PATH", tmp_path / "review.sqlite3")
+    monkeypatch.setenv("TRUEPRICE_ADMIN_API_KEY", "test-secret")
+    main.initialize_database()
+    with main.db_connection() as connection:
+        connection.execute(
+            "INSERT INTO merchants (id, legal_name, website_domain) VALUES (?, ?, ?)",
+            ("merchant-review", "Negozio da verificare", "shop.example"),
+        )
+    payload = {
+        "decision": "VERIFIED",
+        "reviewer": "admin test",
+        "vat_number": "IT12345678901",
+        "evidence_urls": ["https://shop.example/legal"],
+        "return_policy_url": "https://shop.example/returns",
+        "warranty_policy_url": "https://shop.example/warranty",
+        "support_contact": "support@shop.example",
+        "manual_checks_confirmed": True,
+    }
+    with TestClient(main.app) as client:
+        denied = client.post(
+            "/api/v1/admin/merchants/merchant-review/review",
+            json=payload,
+            headers={"X-Admin-Key": "wrong"},
+        )
+        accepted = client.post(
+            "/api/v1/admin/merchants/merchant-review/review",
+            json=payload,
+            headers={"X-Admin-Key": "test-secret"},
+        )
+    assert denied.status_code == 401
+    assert accepted.status_code == 200
+    assert accepted.json()["verification_status"] == "VERIFIED"
+
+
+def test_merchant_cannot_be_verified_without_manual_checks(tmp_path, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "DB_PATH", tmp_path / "review-required.sqlite3")
+    monkeypatch.setenv("TRUEPRICE_ADMIN_API_KEY", "test-secret")
+    main.initialize_database()
+    with main.db_connection() as connection:
+        connection.execute(
+            "INSERT INTO merchants (id, legal_name, website_domain) VALUES (?, ?, ?)",
+            ("merchant-review", "Negozio da verificare", "shop.example"),
+        )
+    payload = {
+        "decision": "VERIFIED",
+        "reviewer": "admin test",
+        "evidence_urls": ["https://shop.example/legal"],
+        "manual_checks_confirmed": False,
+    }
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/v1/admin/merchants/merchant-review/review",
+            json=payload,
+            headers={"X-Admin-Key": "test-secret"},
+        )
+    assert response.status_code == 422
+
+
 def test_variant_endpoint_returns_empty_list_for_known_product(tmp_path, monkeypatch):
     from app import main
 
