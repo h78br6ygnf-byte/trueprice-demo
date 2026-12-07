@@ -195,9 +195,16 @@ def test_merchant_review_requires_admin_key(tmp_path, monkeypatch):
             json=payload,
             headers={"X-Admin-Key": "test-secret"},
         )
+        verified_list = client.get(
+            "/api/v1/admin/merchants",
+            params={"status": "VERIFIED"},
+            headers={"X-Admin-Key": "test-secret"},
+        )
     assert denied.status_code == 401
     assert accepted.status_code == 200
     assert accepted.json()["verification_status"] == "VERIFIED"
+    assert verified_list.status_code == 200
+    assert verified_list.json()["count"] == 1
 
 
 def test_merchant_cannot_be_verified_without_manual_checks(tmp_path, monkeypatch):
