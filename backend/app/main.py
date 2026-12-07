@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import sqlite3
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
@@ -348,7 +349,7 @@ def review_merchant(
             (id, entity_type, entity_id, field_name, source_url, observed_at, verification_status, notes)
             VALUES (?, 'merchant', ?, 'manual_review', ?, CURRENT_TIMESTAMP, ?, ?)""",
             (
-                "review-" + merchant_id + "-" + str(int(__import__("time").time())),
+                "review-" + merchant_id + "-" + str(int(time.time())),
                 merchant_id,
                 review.evidence_urls[0],
                 review.decision,
