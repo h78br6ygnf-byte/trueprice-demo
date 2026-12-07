@@ -22,7 +22,10 @@ Documentazione interattiva: http://127.0.0.1:8000/docs
 - `GET /api/v1/health`
 - `GET /api/v1/products?query=17&brand=Apple`
 - `GET /api/v1/products/{product_id}`
-- `POST /api/v1/recommendations`
+- `GET /api/v1/products/{product_id}/variants`
+- `GET /api/v1/offers?variant_id=...` (restituisce solo offerte di negozi `VERIFIED`, con costi noti e osservate nelle ultime 24 ore)
+- `GET /api/v1/merchants/{merchant_id}/verification`
+- `POST /api/v1/recommendations` (risposta `insufficient_data` finché non esistono fonti collegate)
 
 Il database SQLite viene creato automaticamente al primo avvio. Il catalogo iniziale contiene gli otto modelli Apple della demo.
 
