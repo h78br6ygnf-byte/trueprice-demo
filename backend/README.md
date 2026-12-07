@@ -26,13 +26,13 @@ Documentazione interattiva: http://127.0.0.1:8000/docs
 - `GET /api/v1/offers?variant_id=...` (restituisce solo offerte di negozi `VERIFIED`, con costi noti e osservate nelle ultime 24 ore)
 - `GET /api/v1/merchants/{merchant_id}/verification`
 - `POST /api/v1/admin/merchants/{merchant_id}/review` (richiede `X-Admin-Key` e revisione manuale)
-- `POST /api/v1/recommendations` (risposta `insufficient_data` finché non esistono fonti collegate)
+- `POST /api/v1/recommendations` (shortlist preliminare per prezzo totale quando esistono offerte ammissibili; nessun TRUEPRICE SCORE non validato)
 
 Il database SQLite viene creato automaticamente al primo avvio. Il catalogo iniziale contiene gli otto modelli Apple della demo.
 
 ## Stato e limiti
 
-Questo è uno starter backend eseguibile in locale, non un servizio pubblico già distribuito. Le raccomandazioni restituiscono intenzionalmente `insufficient_data`: non sono collegati feed, API commerciali o negozi verificati. Non vengono inventati prezzi, offerte o punteggi.
+Questo è uno starter backend eseguibile in locale, non un servizio pubblico già distribuito. Le raccomandazioni interrogano il database e restituiscono solo offerte recenti, in EUR, con stock confermato, costi completi e negozi VERIFIED. Se non ci sono offerte ammissibili restituiscono `insufficient_data`. Se ne esistono, producono una shortlist preliminare ordinata solo per prezzo totale: il TRUEPRICE SCORE resta non calcolato finché pesi e prove non sono validati.
 
 Prima della produzione servono database gestito, autenticazione amministrativa, controlli di sicurezza, test automatizzati, logging, backup, gestione delle fonti e deploy su un hosting backend. Configurare `TRUEPRICE_ALLOWED_ORIGINS` con i soli domini frontend autorizzati.
 
