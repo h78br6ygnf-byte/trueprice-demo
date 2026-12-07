@@ -9,7 +9,6 @@ a merchant and never makes an offer publicly visible by itself.
 import argparse
 import csv
 import hashlib
-import os
 import re
 import sqlite3
 import sys
@@ -108,9 +107,7 @@ def main() -> int:
         parser.error("CSV file not found")
     initialize_database()
     imported = skipped = pending_merchants = 0
-    now_sql = "strftime('%Y-%m-%dT%H:%M:%fZ','now')"
-
-    with args.csv_file.open("r", encoding="utf-8-sig", newline="") as handle:
+        with args.csv_file.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             parser.error("CSV feed has no header row")
@@ -173,7 +170,7 @@ def main() -> int:
                     (offer_id, variant_id, merchant_id, price, shipping, fees, availability, link),
                 )
                 db.execute(
-                    """INSERT INTO evidence
+                    """INSERT OR IGNORE INTO evidence
                     (id, entity_type, entity_id, field_name, source_url, observed_at, verification_status, notes)
                     VALUES (?, 'offer', ?, 'feed_import', ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'UNVERIFIED', ?)""",
                     (stable_id(offer_id, "feed_import"), offer_id, link,
