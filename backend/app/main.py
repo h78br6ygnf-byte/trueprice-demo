@@ -171,19 +171,36 @@ def health():
 def list_products(
     query: str | None = Query(default=None, max_length=80),
     brand: str | None = Query(default=None, max_length=40),
+    page: int = Query(default=1, ge=1, le=10000),
+    page_size: int = Query(default=20, ge=1, le=100),
 ):
-    sql = "SELECT id, brand, model_name, category FROM products WHERE active = 1"
+    where = ["active = 1"]
     params: list[str] = []
-    if query:
-        sql += " AND model_name LIKE ?"
+    if query and query.strip():
+        where.append("model_name LIKE ?")
         params.append(f"%{query.strip()}%")
-    if brand:
-        sql += " AND brand = ? COLLATE NOCASE"
+    if brand and brand.strip():
+        where.append("brand = ? COLLATE NOCASE")
         params.append(brand.strip())
-    sql += " ORDER BY brand, model_name"
+
+    where_sql = " AND ".join(where)
+    offset = (page - 1) * page_size
     with db_connection() as connection:
-        rows = connection.execute(sql, params).fetchall()
-    return {"items": [dict(row) for row in rows], "count": len(rows)}
+        total = connection.execute(
+            f"SELECT COUNT(*) FROM products WHERE {where_sql}", params
+        ).fetchone()[0]
+        rows = connection.execute(
+            f"SELECT id, brand, model_name, category FROM products WHERE {where_sql} "
+            "ORDER BY brand, model_name LIMIT ? OFFSET ?",
+            [*params, page_size, offset],
+        ).fetchall()
+    return {
+        "items": [dict(row) for row in rows],
+        "count": total,
+        "page": page,
+        "page_size": page_size,
+        "pages": (total + page_size - 1) // page_size,
+    }
 
 
 @app.get("/api/v1/products/{product_id}/variants")
