@@ -24,6 +24,7 @@ ALIASES = {
     "deep_link": ("deep_link", "product_url", "purl", "url"),
     "product_name": ("product_name", "name", "title"),
     "price": ("price", "product_price", "sale_price"),
+    "currency": ("currency", "price_currency"),
     "shipping": ("delivery_cost", "shipping_price", "delcost", "shipping"),
     "fees": ("mandatory_fees", "additional_fees", "fees"),
     "condition": ("condition", "product_condition"),
@@ -118,11 +119,12 @@ def main() -> int:
                 match = product_for(name)
                 link = field(row, "deep_link")
                 price = money(field(row, "price"))
+                currency = field(row, "currency").upper()
                 condition = condition_for(field(row, "condition"))
                 domain = domain_for(row, link)
                 advertiser_id = field(row, "advertiser_id")
                 advertiser_name = field(row, "advertiser_name")
-                if not match or not link.startswith("https://") or price is None or not condition or not domain:
+                if not match or not link.startswith("https://") or price is None or currency != "EUR" or not condition or not domain:
                     skipped += 1
                     continue
 
@@ -135,7 +137,7 @@ def main() -> int:
                 shipping = money(field(row, "shipping"))
                 fees = money(field(row, "fees"))
                 raw_stock = field(row, "availability").lower()
-                availability = "IN_STOCK" if raw_stock in {"1", "true", "in stock", "instock", "available"} else "UNKNOWN"
+                availability = "IN_STOCK" if raw_stock in {"1", "true", "in stock", "instock", "available"} else ("OUT_OF_STOCK" if raw_stock in {"0", "false", "out of stock", "outofstock", "unavailable"} else "UNKNOWN")
                 feed_product_id = field(row, "product_id")
                 offer_id = "awin-" + stable_id(merchant_id, feed_product_id or link, variant_id)
 
@@ -158,7 +160,7 @@ def main() -> int:
                     """INSERT INTO offers
                     (id, variant_id, merchant_id, item_price, shipping_price, mandatory_fees,
                      currency, availability, offer_url, source_type, observed_at, active)
-                    VALUES (?, ?, ?, ?, ?, ?, 'EUR', ?, ?, 'AWIN_CSV', strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'AWIN_CSV', strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1)
                     ON CONFLICT(id) DO UPDATE SET
                     item_price=excluded.item_price,
                     shipping_price=excluded.shipping_price,
@@ -167,7 +169,7 @@ def main() -> int:
                     offer_url=excluded.offer_url,
                     observed_at=excluded.observed_at,
                     active=1""",
-                    (offer_id, variant_id, merchant_id, price, shipping, fees, availability, link),
+                    (offer_id, variant_id, merchant_id, price, shipping, fees, currency, availability, link),
                 )
                 db.execute(
                     """INSERT OR IGNORE INTO evidence
