@@ -28,4 +28,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m compileall -q app scripts
       - run: node --check ../api-bridge.js && node --check ../api-config.js
+      - run: docker build -t trueprice-api-check -f Dockerfile .
       - run: pytest -q
