@@ -230,7 +230,8 @@ def list_offers(variant_id: str = Query(min_length=1, max_length=100)):
               AND m.verification_status = 'VERIFIED'
               AND o.shipping_price IS NOT NULL
               AND o.mandatory_fees IS NOT NULL
-              AND (o.expires_at IS NULL OR datetime(o.expires_at) > CURRENT_TIMESTAMP)\n              AND datetime(o.observed_at) >= datetime('now', '-24 hours')
+              AND (o.expires_at IS NULL OR datetime(o.expires_at) > CURRENT_TIMESTAMP)
+              AND datetime(o.observed_at) >= datetime('now', '-24 hours')
             ORDER BY (o.item_price + o.shipping_price + o.mandatory_fees) ASC
             """,
             (variant_id,),
