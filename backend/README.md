@@ -64,3 +64,16 @@ Richiede header `X-Admin-Key`. Per impostare `VERIFIED` sono obbligatori partita
 Dopo aver pubblicato il backend su un hosting HTTPS, inserisci l'URL base in `api-config.js` come valore di `window.TRUEPRICE_API_BASE`. Configura `TRUEPRICE_ALLOWED_ORIGINS` includendo esattamente l'origine GitHub Pages del frontend. Finché l'URL resta vuoto, la demo continua a usare il catalogo statico e segnala che l'API non è collegata.
 
 Non sono presenti credenziali Awin, feed commerciali, URL backend o negozi verificati nel repository.
+
+## Deploy su Render
+
+Il repository contiene un blueprint `render.yaml` che configura il container Docker, health check, CORS per GitHub Pages, chiave amministrativa generata e disco persistente SQLite. Il disco persistente richiede un piano Render a pagamento; mantenere una sola istanza API finché si usa SQLite.
+
+Dopo il deploy, copia il dominio HTTPS assegnato da Render in `api-config.js`:
+
+```js
+window.TRUEPRICE_API_BASE = "https://TUO-SERVIZIO.onrender.com";
+```
+
+La chiave amministrativa è generata dal provider e va consultata nel pannello Environment, mai esposta nel frontend pubblico.
+
