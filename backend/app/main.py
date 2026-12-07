@@ -363,8 +363,23 @@ def review_merchant(
 
 @app.post("/api/v1/recommendations")
 def recommendations(request: RecommendationRequest):
-    # Deliberately no fabricated ranking: the offer engine stays disabled
-    # until authorized sources and verified merchants are configured.
+    # Until calibrated product/offer scoring is available, return a transparent
+    # shortlist ordered by total price only; never label it a TRUEPRICE score.
+    conditions = {
+        "Nuovo": ["NEW"],
+        "Ricondizionato": ["REFURBISHED"],
+        "Entrambi": ["NEW", "REFURBISHED"],
+    }[request.profile.condition]
+
+    budget = request.profile.budget.lower()
+    max_price = None
+    if "400" in budget and "700" not in budget and ("fino" in budget or "under" in budget):
+        max_price = 400.0
+    elif "400" in budget and "700" in budget:
+        max_price = 700.0
+    elif "700" in budget and "1.000" in budget:
+        max_price = 1000.0
+
     with db_connection() as connection:
         if request.product_ids:
             placeholders = ",".join("?" for _ in request.product_ids)
@@ -376,11 +391,68 @@ def recommendations(request: RecommendationRequest):
             missing = [item for item in request.product_ids if item not in found_ids]
             if missing:
                 raise HTTPException(status_code=422, detail={"unknown_product_ids": missing})
+
+        where = [
+            "p.active = 1",
+            "v.condition IN (" + ",".join("?" for _ in conditions) + ")",
+            "o.active = 1",
+            "m.verification_status = 'VERIFIED'",
+            "o.currency = 'EUR'",
+            "o.availability IN ('IN_STOCK', 'LIMITED')",
+            "o.shipping_price IS NOT NULL",
+            "o.mandatory_fees IS NOT NULL",
+            "datetime(o.observed_at) >= datetime('now', '-24 hours')",
+            "(o.expires_at IS NULL OR datetime(o.expires_at) > CURRENT_TIMESTAMP)",
+        ]
+        params: list[object] = list(conditions)
+        if request.product_ids:
+            where.append("p.id IN (" + ",".join("?" for _ in request.product_ids) + ")")
+            params.extend(request.product_ids)
+        if request.profile.brand not in {"Qualsiasi marca", "Any", "any", ""}:
+            where.append("p.brand = ? COLLATE NOCASE")
+            params.append(request.profile.brand)
+        if max_price is not None:
+            where.append("(o.item_price + o.shipping_price + o.mandatory_fees) <= ?")
+            params.append(max_price)
+
+        rows = connection.execute(
+            """SELECT p.id AS product_id, p.brand, p.model_name, v.id AS variant_id,
+                      v.storage_gb, v.color, v.condition, v.grade,
+                      o.id AS offer_id, o.item_price, o.shipping_price, o.mandatory_fees,
+                      o.currency, o.availability, o.offer_url, o.observed_at,
+                      o.warranty_months, o.return_window_days,
+                      m.id AS merchant_id, m.legal_name AS merchant_name, m.website_domain
+               FROM offers o
+               JOIN variants v ON v.id = o.variant_id
+               JOIN products p ON p.id = v.product_id
+               JOIN merchants m ON m.id = o.merchant_id
+               WHERE """ + " AND ".join(where) + """
+               ORDER BY (o.item_price + o.shipping_price + o.mandatory_fees) ASC
+               LIMIT 100""",
+            params,
+        ).fetchall()
+
+    recommendations = []
+    for index, row in enumerate(rows, start=1):
+        item = dict(row)
+        total = round(item.pop("item_price") + item.pop("shipping_price") + item.pop("mandatory_fees"), 2)
+        item["total_price"] = total
+        item["preliminary_rank"] = index
+        item["trueprice_score"] = None
+        item["score_status"] = "not_calculated"
+        recommendations.append(item)
+
     return {
-        "status": "insufficient_data",
-        "message": "Le fonti di offerte autorizzate non sono ancora collegate.",
-        "recommendations": [],
-        "offers": [],
+        "status": "offers_found" if recommendations else "insufficient_data",
+        "message": (
+            "Offerte ammissibili trovate. Ordine preliminare per prezzo totale; TRUEPRICE SCORE non ancora calcolato."
+            if recommendations else
+            "Nessuna offerta ammissibile: servono fonte recente, prezzo completo in EUR, disponibilità e negozio verificato."
+        ),
+        "recommendations": recommendations,
+        "offers": recommendations,
+        "ranking_basis": "total_price_only_preliminary",
+        "trueprice_score_available": False,
+        "live_offer_sources": True if recommendations else False,
         "profile": request.profile.model_dump(),
-        "live_offer_sources": False,
     }
