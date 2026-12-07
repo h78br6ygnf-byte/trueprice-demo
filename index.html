@@ -80,6 +80,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 <section class="step" data-step="8"><div class="eyebrow">CATALOGO TRUEPRICE · FASE 1</div><h1>Partiamo dagli smartphone.</h1><p class="sub">Catalogo iniziale Apple. Seleziona un modello per aprire la sua scheda. Nessun prezzo o venditore viene inventato.</p><label for="catalogSearch" class="eyebrow">CERCA UN MODELLO</label><input id="catalogSearch" class="field" placeholder="Es. iPhone 17 Pro"><div id="catalogGrid" class="catalog-grid"></div><div class="result-card hidden" id="phoneDetail"></div><button class="btn secondary" style="width:100%;margin-top:12px" id="backToResult">← Torna al risultato</button><p class="disclaimer">Varianti di memoria, prezzi correnti e offerte saranno aggiunti solo con fonti verificabili.</p></section>
 </main><footer class="footer"><button class="btn secondary" id="back">Indietro</button><button class="btn primary" id="next" disabled>Continua <span>→</span></button></footer><div class="note">SCELTE INDIPENDENTI · SOLO NEGOZI VERIFICATI</div>
 </div>
+<script src="./api-config.js"></script>
 <script>
 const answers={},steps=[...document.querySelectorAll('.step')];let current=0;
 const bar=document.getElementById('bar'),next=document.getElementById('next'),back=document.getElementById('back');
@@ -105,4 +106,6 @@ const phones=['iPhone 17 Pro','iPhone 17 Pro Max','iPhone 17','iPhone 16 Pro','i
 function renderCatalog(){const q=document.getElementById('catalogSearch').value.trim().toLowerCase();const grid=document.getElementById('catalogGrid');const visible=phones.filter(n=>n.toLowerCase().includes(q));grid.innerHTML=visible.map(name=>'<article class="phone"><div class="phone-top"><div><h3>'+name+'</h3><p>Apple · scheda prodotto da completare</p></div><span class="pill">CATALOGO</span></div><p class="catalog-meta">Prezzo: non disponibile · Offerte: non collegate</p><button type="button" data-phone="'+name+'">Apri scheda</button></article>').join('') || '<p class="sub">Nessun modello trovato.</p>';grid.querySelectorAll('[data-phone]').forEach(b=>b.addEventListener('click',()=>{const detail=document.getElementById('phoneDetail');detail.classList.remove('hidden');detail.innerHTML='<span class="pill">SCHEDA PRODOTTO</span><h2 style="margin:12px 0 6px">'+b.dataset.phone+'</h2><p class="sub">Per calcolare TRUEPRICE servono variante di memoria, condizione, prezzo totale e un venditore verificato.</p><div class="metric"><span>Prezzo e disponibilità</span><b>Da collegare</b></div><div class="metric"><span>Garanzia e resi</span><b>Da verificare</b></div><div class="metric"><span>Venditore</span><b>Non ancora verificato</b></div><div class="metric"><span>TRUEPRICE SCORE</span><b>Non calcolabile</b></div>';detail.scrollIntoView({behavior:'smooth',block:'nearest'});}));}
 document.getElementById('catalogSearch').addEventListener('input',renderCatalog);
 render();
-</script></body></html>
+</script>
+<script src="./api-bridge.js"></script>
+</body></html>
