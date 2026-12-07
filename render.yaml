@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: trueprice-api
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: TRUEPRICE_DB
+        value: /var/data/trueprice.sqlite3
+      - key: TRUEPRICE_ALLOWED_ORIGINS
+        value: https://h78br6ygnf-byte.github.io
+      - key: TRUEPRICE_ADMIN_API_KEY
+        generateValue: true
+    disk:
+      name: trueprice-data
+      mountPath: /var/data
+      sizeGB: 1
