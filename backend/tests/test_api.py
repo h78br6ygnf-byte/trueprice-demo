@@ -39,3 +39,50 @@ def test_recommendations_do_not_fabricate_offers():
     body = response.json()
     assert body["status"] == "insufficient_data"
     assert body["offers"] == []
+
+
+def test_offer_endpoint_returns_only_verified_merchants_and_total_price(tmp_path, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "DB_PATH", tmp_path / "test.sqlite3")
+    main.initialize_database()
+    with main.db_connection() as connection:
+        connection.execute(
+            "INSERT INTO variants (id, product_id, storage_gb, condition) VALUES (?, ?, ?, ?)",
+            ("variant-test", "apple-iphone-17-pro", 256, "NEW"),
+        )
+        connection.execute(
+            "INSERT INTO merchants (id, legal_name, website_domain, verification_status) VALUES (?, ?, ?, ?)",
+            ("merchant-ok", "Negozio verificato", "verified.example", "VERIFIED"),
+        )
+        connection.execute(
+            "INSERT INTO merchants (id, legal_name, website_domain, verification_status) VALUES (?, ?, ?, ?)",
+            ("merchant-pending", "Negozio in attesa", "pending.example", "PENDING"),
+        )
+        for offer_id, merchant_id in [("offer-ok", "merchant-ok"), ("offer-pending", "merchant-pending")]:
+            connection.execute(
+                """INSERT INTO offers
+                (id, variant_id, merchant_id, item_price, shipping_price, mandatory_fees,
+                 offer_url, source_type, observed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (offer_id, "variant-test", merchant_id, 999.0, 9.0, 2.0,
+                 "https://example.com/product", "test_fixture", "2026-12-08T12:00:00Z"),
+            )
+    with TestClient(main.app) as client:
+        response = client.get("/api/v1/offers", params={"variant_id": "variant-test"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 1
+    assert body["items"][0]["merchant_id"] == "merchant-ok"
+    assert body["items"][0]["total_price"] == 1010.0
+
+
+def test_variant_endpoint_returns_empty_list_for_known_product(tmp_path, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "DB_PATH", tmp_path / "variants.sqlite3")
+    main.initialize_database()
+    with TestClient(main.app) as client:
+        response = client.get("/api/v1/products/apple-iphone-17-pro/variants")
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "count": 0}
