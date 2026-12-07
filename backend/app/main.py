@@ -420,7 +420,7 @@ def recommendations(request: RecommendationRequest):
                       v.storage_gb, v.color, v.condition, v.grade,
                       o.id AS offer_id, o.item_price, o.shipping_price, o.mandatory_fees,
                       o.currency, o.availability, o.offer_url, o.observed_at,
-                      o.warranty_months, o.return_window_days,
+                      o.warranty_months, o.return_window_days, o.source_type,
                       m.id AS merchant_id, m.legal_name AS merchant_name, m.website_domain
                FROM offers o
                JOIN variants v ON v.id = o.variant_id
@@ -453,6 +453,7 @@ def recommendations(request: RecommendationRequest):
         "offers": recommendations,
         "ranking_basis": "total_price_only_preliminary",
         "trueprice_score_available": False,
-        "live_offer_sources": True if recommendations else False,
+        "live_offer_sources": False,
+        "offers_available": bool(recommendations),
         "profile": request.profile.model_dump(),
     }
