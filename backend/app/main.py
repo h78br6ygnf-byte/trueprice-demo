@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import hmac
+import json
 import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -40,7 +42,7 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-Admin-Key"],
 )
 
 
@@ -162,6 +164,17 @@ class RecommendationRequest(BaseModel):
     product_ids: list[str] = Field(default_factory=list, max_length=30)
 
 
+class MerchantReviewRequest(BaseModel):
+    decision: Literal["VERIFIED", "REJECTED", "SUSPENDED"]
+    reviewer: str = Field(min_length=3, max_length=120)
+    vat_number: str | None = Field(default=None, max_length=40)
+    evidence_urls: list[str] = Field(default_factory=list, min_length=1, max_length=12)
+    return_policy_url: str | None = None
+    warranty_policy_url: str | None = None
+    support_contact: str | None = Field(default=None, max_length=200)
+    manual_checks_confirmed: bool = False
+
+
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "service": "trueprice-api", "live_offer_sources": False}
@@ -273,6 +286,64 @@ def merchant_verification(merchant_id: str):
     if row is None:
         raise HTTPException(status_code=404, detail="Negozio non trovato")
     return dict(row)
+
+
+@app.post("/api/v1/admin/merchants/{merchant_id}/review")
+def review_merchant(
+    merchant_id: str,
+    review: MerchantReviewRequest,
+    x_admin_key: str | None = Header(default=None, alias="X-Admin-Key"),
+):
+    configured_key = os.getenv("TRUEPRICE_ADMIN_API_KEY")
+    if not configured_key:
+        raise HTTPException(status_code=503, detail="Revisione amministrativa non configurata")
+    if not x_admin_key or not hmac.compare_digest(x_admin_key, configured_key):
+        raise HTTPException(status_code=401, detail="Credenziali amministrative non valide")
+
+    if review.decision == "VERIFIED":
+        required = [
+            review.vat_number,
+            review.return_policy_url,
+            review.warranty_policy_url,
+            review.support_contact,
+        ]
+        if not review.manual_checks_confirmed or any(not item for item in required):
+            raise HTTPException(
+                status_code=422,
+                detail="Per verificare il negozio servono partita IVA, garanzia, resi, contatto e conferma dei controlli manuali",
+            )
+        urls = [*review.evidence_urls, review.return_policy_url, review.warranty_policy_url]
+        if any(not url.startswith("https://") for url in urls):
+            raise HTTPException(status_code=422, detail="Le prove devono usare URL HTTPS")
+
+    with db_connection() as connection:
+        merchant = connection.execute(
+            "SELECT id FROM merchants WHERE id = ?", (merchant_id,)
+        ).fetchone()
+        if merchant is None:
+            raise HTTPException(status_code=404, detail="Negozio non trovato")
+        connection.execute(
+            """UPDATE merchants SET verification_status = ?, vat_number = ?,
+            verification_evidence = ?, verified_at = ?, reviewed_at = CURRENT_TIMESTAMP,
+            return_policy_url = ?, warranty_policy_url = ?, support_contact = ?
+            WHERE id = ?""",
+            (
+                review.decision,
+                review.vat_number,
+                json.dumps(review.evidence_urls),
+                None,
+                review.return_policy_url,
+                review.warranty_policy_url,
+                review.support_contact,
+                merchant_id,
+            ),
+        )
+        if review.decision == "VERIFIED":
+            connection.execute(
+                "UPDATE merchants SET verified_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (merchant_id,),
+            )
+    return {"merchant_id": merchant_id, "verification_status": review.decision, "reviewer": review.reviewer}
 
 
 @app.post("/api/v1/recommendations")
