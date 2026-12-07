@@ -27,6 +27,6 @@ La demo non è ancora collegata a feed commerciali, API di prezzo, disponibilit�
 
 Per avviare l'API in locale con Docker Compose: `docker compose up --build`. Dopo aver pubblicato il backend, configura l'URL HTTPS in `api-config.js` per collegare il frontend. Istruzioni e dipendenze in `backend/README.md`.
 
-La demo frontend su GitHub Pages resta statica: il backend non è ancora pubblicato né collegato all'interfaccia.
+Il frontend include ora `api-bridge.js` e `api-config.js` per collegarsi al backend. Il campo URL API è intenzionalmente vuoto: il backend non è ancora pubblicato, quindi la connessione effettiva si attiverà solo dopo il deploy HTTPS e la configurazione CORS.
 
 Demo statica ospitata con GitHub Pages.
