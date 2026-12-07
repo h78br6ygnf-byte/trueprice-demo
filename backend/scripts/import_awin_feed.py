@@ -107,7 +107,7 @@ def main() -> int:
         parser.error("CSV file not found")
     initialize_database()
     imported = skipped = pending_merchants = 0
-        with args.csv_file.open("r", encoding="utf-8-sig", newline="") as handle:
+    with args.csv_file.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             parser.error("CSV feed has no header row")
