@@ -77,9 +77,9 @@ def test_offer_endpoint_returns_only_verified_merchants_and_total_price(tmp_path
             connection.execute(
                 """INSERT INTO offers
                 (id, variant_id, merchant_id, item_price, shipping_price, mandatory_fees,
-                 offer_url, source_type, observed_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (offer_id, "variant-test", merchant_id, 999.0, 9.0, 2.0,
+                 currency, availability, offer_url, source_type, observed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (offer_id, "variant-test", merchant_id, 999.0, 9.0, 2.0, "EUR", "IN_STOCK",
                  "https://example.com/product", "test_fixture", datetime.now(timezone.utc).isoformat()),
             )
     with main.db_connection() as connection:
